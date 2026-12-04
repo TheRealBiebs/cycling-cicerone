@@ -83,7 +83,7 @@ jobs:
           unzip -q "$archive" -d site
           test -f site/index.html
           test -f site/.nojekyll
-      - name: Apply the static photo and post layouts
+      - name: Apply the archive layout and navigation corrections
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -91,10 +91,13 @@ jobs:
           test -f site/archive.css
           gh api "repos/$GITHUB_REPOSITORY/contents/migration/static-galleries.css?ref=$GITHUB_SHA" \
             --header 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/static-galleries.css"
-          grep -q '\.summary-item-list' "$RUNNER_TEMP/static-galleries.css"
-          if ! grep -Fq 'The archive serves the gallery markup directly' site/archive.css; then
-            { printf '\n'; cat "$RUNNER_TEMP/static-galleries.css"; } >> site/archive.css
+          gh api "repos/$GITHUB_REPOSITORY/contents/migration/polish.py?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/polish.py"
+          if [[ ! -x "$RUNNER_TEMP/archive-venv/bin/python" ]]; then
+            python3 -m venv "$RUNNER_TEMP/archive-venv"
+            "$RUNNER_TEMP/archive-venv/bin/python" -m pip install 'lxml==6.0.2'
           fi
+          "$RUNNER_TEMP/archive-venv/bin/python" "$RUNNER_TEMP/polish.py" site "$RUNNER_TEMP/static-galleries.css"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
