@@ -30,20 +30,21 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/configure-pages@v5
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        if: github.event_name == 'workflow_dispatch' && inputs.source == 'squarespace'
-        with:
-          python-version: '3.12'
       - name: Rebuild and verify the public archive
         if: github.event_name == 'workflow_dispatch' && inputs.source == 'squarespace'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python -m pip install 'lxml==6.0.2'
+          mkdir migration
+          gh api "repos/$GITHUB_REPOSITORY/contents/migration/rebuild.py?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw+json' > migration/rebuild.py
+          python3 -m venv "$RUNNER_TEMP/archive-venv"
+          "$RUNNER_TEMP/archive-venv/bin/python" -m pip install 'lxml==6.0.2'
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
-          python migration/rebuild.py
+          "$RUNNER_TEMP/archive-venv/bin/python" migration/rebuild.py
           mv migration/.archive-build/pages-release site
       - name: Reassemble and verify the uploaded archive
         if: github.event_name == 'release' || inputs.source == 'release'
