@@ -1,0 +1,41 @@
+name: Publish archive to GitHub Pages
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release containing cycling-cicerone-pages.zip
+        default: archive-v1
+        required: true
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Unpack the static archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          gh release download "$RELEASE_TAG" --repo "$REPOSITORY" --pattern cycling-cicerone-pages.zip --output "$RUNNER_TEMP/archive.zip"
+          mkdir site
+          unzip -q "$RUNNER_TEMP/archive.zip" -d site
+          test -f site/index.html
+          test -f site/.nojekyll
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy
