@@ -5,16 +5,20 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Build from Squarespace or deploy the prepared release
+        description: Reuse a Pages artifact, rebuild from Squarespace, or deploy a release
         type: choice
         options:
+          - artifact
           - squarespace
           - release
         default: squarespace
+      artifact_run_id:
+        description: Recent successful Pages run ID when reusing an artifact
       release_tag:
         description: Release tag when deploying a prepared archive
         default: archive-v1
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -30,6 +34,17 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/configure-pages@v5
+      - name: Restore the previously verified Pages archive
+        if: github.event_name == 'workflow_dispatch' && inputs.source == 'artifact'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_RUN: ${{ inputs.artifact_run_id }}
+        run: |
+          [[ "$ARCHIVE_RUN" =~ ^[0-9]+$ ]]
+          mkdir site
+          gh run download "$ARCHIVE_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name github-pages --dir "$RUNNER_TEMP/previous-pages"
+          tar -xf "$RUNNER_TEMP/previous-pages/artifact.tar" -C site
       - name: Rebuild and verify the public archive
         if: github.event_name == 'workflow_dispatch' && inputs.source == 'squarespace'
         env:
@@ -68,6 +83,18 @@ jobs:
           unzip -q "$archive" -d site
           test -f site/index.html
           test -f site/.nojekyll
+      - name: Apply the static photo and post layouts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f site/blog/index.html
+          test -f site/archive.css
+          gh api "repos/$GITHUB_REPOSITORY/contents/migration/static-galleries.css?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/static-galleries.css"
+          grep -q '\.summary-item-list' "$RUNNER_TEMP/static-galleries.css"
+          if ! grep -Fq 'The archive serves the gallery markup directly' site/archive.css; then
+            { printf '\n'; cat "$RUNNER_TEMP/static-galleries.css"; } >> site/archive.css
+          fi
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
