@@ -1,0 +1,122 @@
+/* The archive serves the gallery markup directly, without Squarespace's layout scripts. */
+.sqs-block-summary-v2 .summary-item-list,
+:is(.sqs-block-gallery, .sqs-gallery-block-grid) .sqs-gallery,
+.sqs-system-gallery.sqs-gallery-list .slides {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1.25rem;
+  height: auto !important;
+  margin: 0 !important;
+  transform: none !important;
+  white-space: normal;
+}
+
+.sqs-block-summary-v2 .summary-block-setting-design-list .summary-item-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sqs-block-summary-v2 .summary-item,
+:is(.sqs-block-gallery, .sqs-gallery-block-grid) .sqs-gallery > .slide,
+.sqs-system-gallery.sqs-gallery-list .slides > .slide {
+  display: block !important;
+  position: relative !important;
+  inset: auto !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0;
+  float: none;
+  margin: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+
+.sqs-block-summary-v2 .summary-block-setting-design-list .summary-item-has-thumbnail {
+  display: grid !important;
+  grid-template-columns: minmax(0, 25%) minmax(0, 1fr);
+  gap: clamp(.75rem, 3vw, 1.5rem);
+  align-items: start;
+}
+
+.sqs-block-summary-v2 .summary-item :is(.summary-thumbnail-outer-container, .summary-thumbnail-container, .summary-content) {
+  float: none !important;
+  width: auto !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  min-width: 0;
+}
+
+.sqs-block-summary-v2 .summary-item:not(.summary-item-has-thumbnail) .summary-thumbnail-outer-container,
+.sqs-block-summary-v2 .summary-carousel-pager,
+.sqs-block-gallery :is(.sqs-gallery-controls, .sqs-gallery-thumbnails, .color-overlay),
+.sqs-system-gallery.sqs-gallery-list .gallery-nav {
+  display: none !important;
+}
+
+.sqs-block-summary-v2 .summary-thumbnail {
+  height: auto !important;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+
+.sqs-block-summary-v2 .summary-thumbnail img {
+  display: block;
+  position: static !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  object-fit: cover;
+}
+
+:is(.sqs-block-gallery, .sqs-gallery-block-grid) :is(.sqs-gallery-container, .margin-wrapper, .image-slide-anchor),
+.sqs-system-gallery.sqs-gallery-list :is(.gallery-wrapper, .slides-controls) {
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+:is(.sqs-block-gallery, .sqs-gallery-block-grid) .margin-wrapper .image-slide-anchor {
+  display: block;
+  position: relative !important;
+  inset: auto !important;
+}
+
+:is(.sqs-block-gallery, .sqs-gallery-block-grid) .sqs-gallery :is(.slide img, img.thumb-image),
+.sqs-system-gallery.sqs-gallery-list .slide img {
+  display: block !important;
+  position: static !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.sqs-block-gallery .sqs-gallery .meta {
+  position: static !important;
+  opacity: 1 !important;
+}
+
+.sqs-block-gallery .sqs-gallery-block-grid .meta {
+  background: transparent;
+}
+
+.sqs-system-gallery.sqs-gallery-list {
+  height: auto !important;
+  padding-bottom: 0 !important;
+}
+
+.sqs-system-gallery.sqs-gallery-list .gallery-wrapper,
+.sqs-system-gallery.sqs-gallery-list .slide-meta {
+  display: block !important;
+  position: static !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.sqs-system-gallery.sqs-gallery-list .slide-meta {
+  background: transparent;
+  color: inherit;
+}
