@@ -4,10 +4,16 @@ on:
     types: [published]
   workflow_dispatch:
     inputs:
+      source:
+        description: Build from Squarespace or deploy the prepared release
+        type: choice
+        options:
+          - squarespace
+          - release
+        default: squarespace
       release_tag:
-        description: Release containing cycling-cicerone-pages.zip
+        description: Release tag when deploying a prepared archive
         default: archive-v1
-        required: true
 permissions:
   contents: read
   pages: write
@@ -18,20 +24,47 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/configure-pages@v5
-      - name: Unpack the static archive
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.source == 'squarespace'
+        with:
+          python-version: '3.12'
+      - name: Rebuild and verify the public archive
+        if: github.event_name == 'workflow_dispatch' && inputs.source == 'squarespace'
+        run: |
+          python -m pip install 'lxml==6.0.2'
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python migration/rebuild.py
+          mv migration/.archive-build/pages-release site
+      - name: Reassemble and verify the uploaded archive
+        if: github.event_name == 'release' || inputs.source == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
-          gh release download "$RELEASE_TAG" --repo "$REPOSITORY" --pattern cycling-cicerone-pages.zip --output "$RUNNER_TEMP/archive.zip"
-          mkdir site
-          unzip -q "$RUNNER_TEMP/archive.zip" -d site
+          archive="$RUNNER_TEMP/archive.zip"
+          parts_dir="$RUNNER_TEMP/archive-parts"
+          zip_sha="8deaebf910b324d2c9c317493d5315e05921995a04fe2feaa0cdf14ae5dd7a9e"
+          mkdir -p "$parts_dir" site
+          if gh release download "$RELEASE_TAG" --repo "$REPOSITORY" --pattern 'cycling-cicerone-pages.part-*' --dir "$parts_dir"; then
+            for index in $(seq -w 000 033); do
+              cat "$parts_dir/cycling-cicerone-pages.part-$index"
+            done > "$archive"
+          else
+            gh release download "$RELEASE_TAG" --repo "$REPOSITORY" --pattern 'cycling-cicerone-pages.zip' --output "$archive"
+          fi
+          echo "$zip_sha  $archive" | sha256sum --check
+          unzip -q "$archive" -d site
           test -f site/index.html
           test -f site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
